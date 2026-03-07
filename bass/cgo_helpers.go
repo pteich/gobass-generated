@@ -106,20 +106,18 @@ type stringHeader struct {
 	Len  int
 }
 
-// packPCharString creates a Go string backed by *C.char and avoids copying.
-func packPCharString(p *C.char) (raw string) {
-	if p != nil && *p != 0 {
-		h := (*stringHeader)(unsafe.Pointer(&raw))
-		h.Data = unsafe.Pointer(p)
-		for *p != 0 {
-			p = (*C.char)(unsafe.Pointer(uintptr(unsafe.Pointer(p)) + 1)) // p++
-		}
-		h.Len = int(uintptr(unsafe.Pointer(p)) - uintptr(h.Data))
+// packPCharString creates a Go string by copying the data from *C.char into
+// Go-managed memory. This ensures that the returned string is safe to store
+// and use after the underlying C memory may have been modified or freed by
+// the BASS library.
+func packPCharString(p *C.char) string {
+	if p == nil || *p == 0 {
+		return ""
 	}
-	return
+	return C.GoString(p)
 }
 
-// RawString reperesents a string backed by data on the C side.
+// RawString represents a string backed by data on the C side.
 type RawString string
 
 // Copy returns a Go-managed copy of raw string.
