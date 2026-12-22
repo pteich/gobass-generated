@@ -77,24 +77,24 @@ func BassEncodeAacStartfile(handle uint32, options string, flags uint32, filenam
 	return __v
 }
 
-// BassAacStreamcreatefile function as declared in include/bass_aac.h:31
-func BassAacStreamcreatefile(mem int32, file unsafe.Pointer, offset uint64, length uint64, flags uint32) Hstream {
-	cmem, cmemAllocMap := (C.BOOL)(mem), cgoAllocsUnknown
+// BassAacStreamcreatefile function as declared in include/bass_aac.h:33
+func BassAacStreamcreatefile(filetype uint32, file unsafe.Pointer, offset uint64, length uint64, flags uint32) Hstream {
+	cfiletype, cfiletypeAllocMap := (C.DWORD)(filetype), cgoAllocsUnknown
 	cfile, cfileAllocMap := file, cgoAllocsUnknown
 	coffset, coffsetAllocMap := (C.QWORD)(offset), cgoAllocsUnknown
 	clength, clengthAllocMap := (C.QWORD)(length), cgoAllocsUnknown
 	cflags, cflagsAllocMap := (C.DWORD)(flags), cgoAllocsUnknown
-	__ret := C.BASS_AAC_StreamCreateFile(cmem, cfile, coffset, clength, cflags)
+	__ret := C.BASS_AAC_StreamCreateFile(cfiletype, cfile, coffset, clength, cflags)
 	runtime.KeepAlive(cflagsAllocMap)
 	runtime.KeepAlive(clengthAllocMap)
 	runtime.KeepAlive(coffsetAllocMap)
 	runtime.KeepAlive(cfileAllocMap)
-	runtime.KeepAlive(cmemAllocMap)
+	runtime.KeepAlive(cfiletypeAllocMap)
 	__v := (Hstream)(__ret)
 	return __v
 }
 
-// BassAacStreamcreateurl function as declared in include/bass_aac.h:32
+// BassAacStreamcreateurl function as declared in include/bass_aac.h:34
 func BassAacStreamcreateurl(url string, offset uint32, flags uint32, proc Downloadproc, user unsafe.Pointer) Hstream {
 	curl, curlAllocMap := unpackPCharString(url)
 	coffset, coffsetAllocMap := (C.DWORD)(offset), cgoAllocsUnknown
@@ -111,45 +111,13 @@ func BassAacStreamcreateurl(url string, offset uint32, flags uint32, proc Downlo
 	return __v
 }
 
-// BassAacStreamcreatefileuser function as declared in include/bass_aac.h:33
+// BassAacStreamcreatefileuser function as declared in include/bass_aac.h:35
 func BassAacStreamcreatefileuser(system uint32, flags uint32, procs *BassFileprocs, user unsafe.Pointer) Hstream {
 	csystem, csystemAllocMap := (C.DWORD)(system), cgoAllocsUnknown
 	cflags, cflagsAllocMap := (C.DWORD)(flags), cgoAllocsUnknown
 	cprocs, cprocsAllocMap := procs.PassRef()
 	cuser, cuserAllocMap := user, cgoAllocsUnknown
 	__ret := C.BASS_AAC_StreamCreateFileUser(csystem, cflags, cprocs, cuser)
-	runtime.KeepAlive(cuserAllocMap)
-	runtime.KeepAlive(cprocsAllocMap)
-	runtime.KeepAlive(cflagsAllocMap)
-	runtime.KeepAlive(csystemAllocMap)
-	__v := (Hstream)(__ret)
-	return __v
-}
-
-// BassMp4Streamcreatefile function as declared in include/bass_aac.h:34
-func BassMp4Streamcreatefile(mem int32, file unsafe.Pointer, offset uint64, length uint64, flags uint32) Hstream {
-	cmem, cmemAllocMap := (C.BOOL)(mem), cgoAllocsUnknown
-	cfile, cfileAllocMap := file, cgoAllocsUnknown
-	coffset, coffsetAllocMap := (C.QWORD)(offset), cgoAllocsUnknown
-	clength, clengthAllocMap := (C.QWORD)(length), cgoAllocsUnknown
-	cflags, cflagsAllocMap := (C.DWORD)(flags), cgoAllocsUnknown
-	__ret := C.BASS_MP4_StreamCreateFile(cmem, cfile, coffset, clength, cflags)
-	runtime.KeepAlive(cflagsAllocMap)
-	runtime.KeepAlive(clengthAllocMap)
-	runtime.KeepAlive(coffsetAllocMap)
-	runtime.KeepAlive(cfileAllocMap)
-	runtime.KeepAlive(cmemAllocMap)
-	__v := (Hstream)(__ret)
-	return __v
-}
-
-// BassMp4Streamcreatefileuser function as declared in include/bass_aac.h:35
-func BassMp4Streamcreatefileuser(system uint32, flags uint32, procs *BassFileprocs, user unsafe.Pointer) Hstream {
-	csystem, csystemAllocMap := (C.DWORD)(system), cgoAllocsUnknown
-	cflags, cflagsAllocMap := (C.DWORD)(flags), cgoAllocsUnknown
-	cprocs, cprocsAllocMap := procs.PassRef()
-	cuser, cuserAllocMap := user, cgoAllocsUnknown
-	__ret := C.BASS_MP4_StreamCreateFileUser(csystem, cflags, cprocs, cuser)
 	runtime.KeepAlive(cuserAllocMap)
 	runtime.KeepAlive(cprocsAllocMap)
 	runtime.KeepAlive(cflagsAllocMap)

@@ -1,6 +1,6 @@
 /*
 	BASSenc 2.4 C/C++ header file
-	Copyright (c) 2003-2022 Un4seen Developments Ltd.
+	Copyright (c) 2003-2025 Un4seen Developments Ltd.
 
 	See the BASSENC.CHM file for more detailed documentation
 */
@@ -15,7 +15,6 @@
 #endif
 
 #ifdef __OBJC__
-typedef int BOOL32;
 #define BOOL BOOL32 // override objc's BOOL
 #endif
 
@@ -25,6 +24,8 @@ extern "C" {
 
 #ifndef BASSENCDEF
 #define BASSENCDEF(f) WINAPI f
+#else
+#define NOBASSENCOVERLOADS
 #endif
 
 typedef DWORD HENCODE;		// encoder handle
@@ -37,6 +38,7 @@ typedef DWORD HENCODE;		// encoder handle
 // Additional BASS_SetConfig options
 #define BASS_CONFIG_ENCODE_PRIORITY		0x10300
 #define BASS_CONFIG_ENCODE_QUEUE		0x10301
+#define BASS_CONFIG_ENCODE_TERMINATE	0x10303
 #define BASS_CONFIG_ENCODE_CAST_TIMEOUT	0x10310
 
 // Additional BASS_SetConfigPtr options
@@ -45,6 +47,7 @@ typedef DWORD HENCODE;		// encoder handle
 #define BASS_CONFIG_ENCODE_CAST_BIND	0x10312
 #define BASS_CONFIG_ENCODE_SERVER_CERT	0x10320
 #define BASS_CONFIG_ENCODE_SERVER_KEY	0x10321
+#define BASS_CONFIG_ENCODE_SERVER_KEYPASS 0x10322
 
 // BASS_Encode_Start flags
 #define BASS_ENCODE_NOHEAD		1		// don't send a WAV header to the encoder
@@ -60,11 +63,18 @@ typedef DWORD HENCODE;		// encoder handle
 #define BASS_ENCODE_MONO		0x100	// convert to mono (if not already)
 #define BASS_ENCODE_QUEUE		0x200	// queue data to feed encoder asynchronously
 #define BASS_ENCODE_WFEXT		0x400	// WAVEFORMATEXTENSIBLE "fmt" chunk
+#define BASS_ENCODE_QUEUE_WAIT	0x800	// queue data to feed encoder asynchronously but wait when full
 #define BASS_ENCODE_CAST_NOLIMIT 0x1000	// don't limit casting data rate
 #define BASS_ENCODE_LIMIT		0x2000	// limit data rate to real-time
 #define BASS_ENCODE_AIFF		0x4000	// send an AIFF header rather than WAV
 #define BASS_ENCODE_DITHER		0x8000	// apply dither when converting floating-point sample data to integer
+#define BASS_ENCODE_TERMINATE	0x10000 // terminate the encoder immediately when freeing
 #define BASS_ENCODE_AUTOFREE	0x40000 // free the encoder when the channel is freed
+
+// BASS_Encode_StopEx flags
+#define BASS_ENCODE_STOP_ASYNC		1	// asynchronously wait for queue
+#define BASS_ENCODE_STOP_WAIT		2	// wait for queue
+#define BASS_ENCODE_STOP_TERMINATE	4	// process termination timeout in HIWORD
 
 // BASS_Encode_GetACMFormat flags
 #define BASS_ACM_DEFAULT		1	// use the format as default selection
@@ -80,6 +90,10 @@ typedef DWORD HENCODE;		// encoder handle
 #define BASS_ENCODE_COUNT_QUEUE_LIMIT	4	// queue limit
 #define BASS_ENCODE_COUNT_QUEUE_FAIL	5	// failed to queue
 #define BASS_ENCODE_COUNT_IN_FP			6	// sent to encoder before floating-point conversion
+
+// Additional BASS_Encode_IsActive return values
+#define BASS_ACTIVE_ENCODING	BASS_ACTIVE_PLAYING
+#define BASS_ACTIVE_DRAINING	5
 
 // BASS_Encode_CastInit content MIME types
 #define BASS_ENCODE_TYPE_MP3	"audio/mpeg"
@@ -148,25 +162,31 @@ user   : The 'user' parameter value given when calling BASS_Encode_SetNotify */
 #define BASS_ENCODE_NOTIFY_ENCODER		1	// encoder died
 #define BASS_ENCODE_NOTIFY_CAST			2	// cast server connection died
 #define BASS_ENCODE_NOTIFY_SERVER		3	// server died
+#define BASS_ENCODE_NOTIFY_LIMIT		4	// encoder reached limit
 #define BASS_ENCODE_NOTIFY_CAST_TIMEOUT	0x10000 // cast timeout
 #define BASS_ENCODE_NOTIFY_QUEUE_FULL	0x10001	// queue is out of space
 #define BASS_ENCODE_NOTIFY_FREE			0x10002	// encoder has been freed
+#define BASS_ENCODE_NOTIFY_TERMINATE	0x10003	// encoder was terminated
 
 DWORD BASSENCDEF(BASS_Encode_GetVersion)(void);
 
 HENCODE BASSENCDEF(BASS_Encode_Start)(DWORD handle, const char *cmdline, DWORD flags, ENCODEPROC *proc, void *user);
 HENCODE BASSENCDEF(BASS_Encode_StartLimit)(DWORD handle, const char *cmdline, DWORD flags, ENCODEPROC *proc, void *user, DWORD limit);
+HENCODE BASSENCDEF(BASS_Encode_StartPCM)(DWORD handle, DWORD flags, ENCODEPROCEX *proc, void *user);
+HENCODE BASSENCDEF(BASS_Encode_StartPCMFile)(DWORD handle, DWORD flags, const char *filename);
 HENCODE BASSENCDEF(BASS_Encode_StartUser)(DWORD handle, const char *filename, DWORD flags, ENCODERPROC *proc, void *user);
+HENCODE BASSENCDEF(BASS_Encode_StartDummy)(DWORD flags);
 BOOL BASSENCDEF(BASS_Encode_AddChunk)(HENCODE handle, const char *id, const void *buffer, DWORD length);
 BOOL BASSENCDEF(BASS_Encode_Write)(DWORD handle, const void *buffer, DWORD length);
 BOOL BASSENCDEF(BASS_Encode_Stop)(DWORD handle);
-BOOL BASSENCDEF(BASS_Encode_StopEx)(DWORD handle, BOOL queue);
+BOOL BASSENCDEF(BASS_Encode_StopEx)(DWORD handle, DWORD flags);
 BOOL BASSENCDEF(BASS_Encode_SetPaused)(DWORD handle, BOOL paused);
 DWORD BASSENCDEF(BASS_Encode_IsActive)(DWORD handle);
 BOOL BASSENCDEF(BASS_Encode_SetNotify)(DWORD handle, ENCODENOTIFYPROC *proc, void *user);
 QWORD BASSENCDEF(BASS_Encode_GetCount)(HENCODE handle, DWORD count);
 BOOL BASSENCDEF(BASS_Encode_SetChannel)(DWORD handle, DWORD channel);
 DWORD BASSENCDEF(BASS_Encode_GetChannel)(HENCODE handle);
+BOOL BASSENCDEF(BASS_Encode_SetPriority)(DWORD handle, int priority);
 BOOL BASSENCDEF(BASS_Encode_UserOutput)(HENCODE handle, QWORD offset, const void *buffer, DWORD length);
 
 #ifdef _WIN32
@@ -189,35 +209,41 @@ const char *BASSENCDEF(BASS_Encode_CastGetStats)(HENCODE handle, DWORD type, con
 
 DWORD BASSENCDEF(BASS_Encode_ServerInit)(HENCODE handle, const char *port, DWORD buffer, DWORD burst, DWORD flags, ENCODECLIENTPROC *proc, void *user);
 BOOL BASSENCDEF(BASS_Encode_ServerKick)(HENCODE handle, const char *client);
+DWORD BASSENCDEF(BASS_Encode_ServerGetClients)(HENCODE handle);
 #endif
 
 #ifdef __cplusplus
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(NOBASSENCOVERLOADS)
 static inline HENCODE BASS_Encode_Start(DWORD handle, const WCHAR *cmdline, DWORD flags, ENCODEPROC *proc, void *user)
 {
-	return BASS_Encode_Start(handle, (const char*)cmdline, flags|BASS_UNICODE, proc, user);
+	return BASS_Encode_Start(handle, (const char *)cmdline, flags | BASS_UNICODE, proc, user);
 }
 
 static inline HENCODE BASS_Encode_StartLimit(DWORD handle, const WCHAR *cmdline, DWORD flags, ENCODEPROC *proc, void *user, DWORD limit)
 {
-	return BASS_Encode_StartLimit(handle, (const char *)cmdline, flags|BASS_UNICODE, proc, user, limit);
+	return BASS_Encode_StartLimit(handle, (const char *)cmdline, flags | BASS_UNICODE, proc, user, limit);
+}
+
+static inline HENCODE BASS_Encode_StartPCMFile(DWORD handle, DWORD flags, const WCHAR *filename)
+{
+	return BASS_Encode_StartPCMFile(handle, flags | BASS_UNICODE, (const char *)filename);
 }
 
 static inline HENCODE BASS_Encode_StartUser(DWORD handle, const WCHAR *filename, DWORD flags, ENCODERPROC *proc, void *user)
 {
-	return BASS_Encode_StartUser(handle, (const char *)filename, flags|BASS_UNICODE, proc, user);
+	return BASS_Encode_StartUser(handle, (const char *)filename, flags | BASS_UNICODE, proc, user);
 }
 
 static inline DWORD BASS_Encode_GetACMFormat(DWORD handle, void *form, DWORD formlen, const WCHAR *title, DWORD flags)
 {
-	return BASS_Encode_GetACMFormat(handle, form, formlen, (const char *)title, flags|BASS_UNICODE);
+	return BASS_Encode_GetACMFormat(handle, form, formlen, (const char *)title, flags | BASS_UNICODE);
 }
 
 static inline HENCODE BASS_Encode_StartACMFile(DWORD handle, const void *form, DWORD flags, const WCHAR *filename)
 {
-	return BASS_Encode_StartACMFile(handle, form, flags|BASS_UNICODE, (const char *)filename);
+	return BASS_Encode_StartACMFile(handle, form, flags | BASS_UNICODE, (const char *)filename);
 }
 #endif
 #endif
